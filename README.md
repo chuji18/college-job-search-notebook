@@ -4,6 +4,8 @@
 
 支持 **Windows** 和 **macOS**（内置 Node 运行时的免安装分发包，以及源码直接运行）。
 
+> 项目的定位、目标人群、优点、安全与隐私声明以及许可信息，见 [开源声明.md](开源声明.md)。
+
 <p align="center">
   <img src="build/icon-1024.png" width="160" alt="应用图标">
 </p>
