@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>我的记事本</title>
+<link rel="icon" href="/favicon.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#b4553c">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">✦</span>
+      <span class="brand-text">我的记事本</span>
+    </div>
+
+    <div class="search-box">
+      <span class="search-icon">⌕</span>
+      <input id="search" type="search" autocomplete="off" spellcheck="false"
+             placeholder="搜索标题、内容、标签、密钥名…">
+      <kbd class="search-kbd">Ctrl K</kbd>
+    </div>
+
+    <div class="top-actions">
+      <button id="btn-new" class="btn primary" title="新建一条记录 (Ctrl+N)">＋ 新建</button>
+      <div class="dropdown" id="export-dropdown">
+        <button class="btn ghost" id="btn-export">导出 ▾</button>
+        <div class="dropdown-menu" hidden>
+          <button data-export="md">全部经历 → Markdown</button>
+          <button data-export="resume">简历素材 → Markdown</button>
+          <div class="sep"></div>
+          <button data-export="backup">备份全部数据 → JSON</button>
+        </div>
+      </div>
+      <button id="btn-theme" class="icon-btn" title="切换深浅色">☾</button>
+      <button id="btn-quit" class="icon-btn" title="关闭记事本服务">⏻</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="sidebar">
+      <div class="side-group">
+        <div class="side-title">分区</div>
+        <ul id="nav-sections" class="nav-list"></ul>
+      </div>
+      <div class="side-group tags-group">
+        <div class="side-title">标签</div>
+        <div id="tag-cloud" class="tag-cloud"></div>
+      </div>
+      <div class="side-foot">
+        <div class="side-foot-line">数据保存在本机</div>
+        <div class="side-foot-path">data 文件夹 · 复制即备份</div>
+        <div class="side-foot-actions">
+          <button id="btn-change-pw" class="foot-link">修改密码</button>
+          <button id="btn-lock" class="foot-link">立即锁定</button>
+        </div>
+      </div>
+    </nav>
+
+    <section class="list-pane">
+      <div class="list-head">
+        <div class="list-title">
+          <span id="list-name">全部记录</span>
+          <span id="list-count" class="count">0</span>
+        </div>
+        <select id="sort" class="sort" title="排序方式">
+          <option value="updated">最近编辑</option>
+          <option value="time">时间倒序</option>
+          <option value="title">按标题</option>
+        </select>
+      </div>
+      <div id="list" class="card-list"></div>
+    </section>
+
+    <section class="editor-pane" id="editor-pane">
+      <div id="editor" class="editor"></div>
+    </section>
+  </div>
+</div>
+
+<div id="lightbox" class="lightbox" hidden>
+  <img id="lightbox-img" alt="">
+  <div class="lightbox-hint">点击任意处关闭 · Esc</div>
+</div>
+
+<div id="name-dialog" class="modal" hidden>
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 id="nd-title">新建密钥</h3>
+      <button class="icon-btn" id="nd-close" title="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="field" style="margin-top:12px">
+        <label class="field-label">名称 <span class="req">必填</span></label>
+        <input id="nd-name" class="txt" autocomplete="off" spellcheck="false" placeholder="如：DSH API Key">
+      </div>
+      <div class="field" id="nd-section-wrap" style="margin-top:12px">
+        <label class="field-label">分区</label>
+        <select id="nd-section" class="txt"></select>
+      </div>
+      <div class="field" id="nd-cat-wrap" style="margin-top:12px">
+        <label class="field-label">分类</label>
+        <select id="nd-cat" class="txt"></select>
+      </div>
+      <div class="field" id="nd-value-wrap" style="margin-top:12px">
+        <label class="field-label" id="nd-value-label">值</label>
+        <textarea id="nd-value" class="txt mono" rows="2" spellcheck="false" placeholder="粘贴密钥"></textarea>
+      </div>
+      <div id="nd-error" class="modal-error" hidden></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" id="nd-cancel">取消</button>
+      <button class="btn primary" id="nd-save">保存</button>
+    </div>
+  </div>
+</div>
+
+<div id="cat-dialog" class="modal" hidden>
+  <div class="modal-card" style="width:440px">
+    <div class="modal-head">
+      <h3>生活记录的分类</h3>
+      <button class="icon-btn" id="cat-close" title="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <div id="cat-list" class="cat-list"></div>
+      <div class="cat-add">
+        <input id="cat-name" class="txt" placeholder="新分类名，如：日常 / 待办 / 灵感" maxlength="30">
+        <button class="btn primary" id="cat-add">添加</button>
+      </div>
+      <div id="cat-error" class="modal-error" hidden></div>
+      <p class="auth-tip" style="margin-top:10px">删除分类不会删记录，里面的记录会变成「未分类」。</p>
+    </div>
+  </div>
+</div>
+
+<div id="pw-dialog" class="modal" hidden>
+  <div class="modal-card" style="width:400px">
+    <div class="modal-head">
+      <h3>修改密码</h3>
+      <button class="icon-btn" id="pw-close" title="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label class="field-label">当前密码</label>
+        <input id="pw-old" class="txt" type="password" autocomplete="current-password">
+      </div>
+      <div class="field" style="margin-top:10px">
+        <label class="field-label">新密码 <span class="hint">至少 6 位</span></label>
+        <input id="pw-new" class="txt" type="password" autocomplete="new-password">
+      </div>
+      <div class="field" style="margin-top:10px">
+        <label class="field-label">再输入一次</label>
+        <input id="pw-new2" class="txt" type="password" autocomplete="new-password">
+      </div>
+      <div id="pw-error" class="modal-error" hidden></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn ghost" id="pw-cancel">取消</button>
+      <button class="btn primary" id="pw-save">保存</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<!-- 锁屏：首次设密码 / 解锁 / 二级问题找回 -->
+<div id="auth-layer" class="auth-layer" hidden>
+  <div class="auth-card">
+    <div class="auth-brand"><span>✦</span> 我的记事本</div>
+
+    <form id="panel-setup" class="auth-panel" hidden>
+      <p class="auth-hint">第一次使用，先给记事本设个密码。<br>数据会用这个密码加密保存在本机。</p>
+      <input id="setup-pw" class="txt" type="password" autocomplete="new-password" placeholder="设置密码（至少 6 位）">
+      <input id="setup-pw2" class="txt" type="password" autocomplete="new-password" placeholder="再输入一次">
+      <input id="setup-q" class="txt" type="text" placeholder="找回问题，如：我最喜欢的老师姓什么？">
+      <input id="setup-a" class="txt" type="text" placeholder="问题答案（忘记密码时用）">
+      <div id="setup-err" class="auth-err" hidden></div>
+      <button class="btn primary auth-btn" id="setup-go" type="submit">创建并进入</button>
+      <p class="auth-tip">答案不区分大小写和多余空格；两样都忘就找不回数据，请记牢。</p>
+    </form>
+
+    <form id="panel-login" class="auth-panel" hidden>
+      <p class="auth-hint">这个记事本是私人的，请输入密码</p>
+      <input id="login-pw" class="txt" type="password" autocomplete="current-password" placeholder="密码">
+      <div id="login-err" class="auth-err" hidden></div>
+      <button class="btn primary auth-btn" id="login-go" type="submit">解锁</button>
+      <button class="link-btn" id="to-recover" type="button">忘记密码？用二级问题找回</button>
+    </form>
+
+    <form id="panel-recover" class="auth-panel" hidden>
+      <p class="auth-hint">回答你设置的问题，验证通过后重设密码</p>
+      <p class="auth-q" id="recover-q">…</p>
+      <input id="recover-a" class="txt" type="text" placeholder="答案">
+      <input id="recover-pw" class="txt" type="password" autocomplete="new-password" placeholder="新密码（至少 6 位）">
+      <input id="recover-pw2" class="txt" type="password" autocomplete="new-password" placeholder="再输入一次新密码">
+      <div id="recover-err" class="auth-err" hidden></div>
+      <button class="btn primary auth-btn" id="recover-go" type="submit">重设并进入</button>
+      <button class="link-btn" id="back-login" type="button">← 返回输入密码</button>
+    </form>
+
+    <div class="auth-foot">数据加密保存在本机 · 电脑休眠或关机时会自动退出</div>
+  </div>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>

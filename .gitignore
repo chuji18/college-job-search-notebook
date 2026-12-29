@@ -1,0 +1,16 @@
+# 用户数据（记录、密钥、照片、日志）
+data/
+
+# 下载的 Node 运行时（用 build/fetch_runtime.py 获取）
+tools/
+
+# 打包输出
+dist/
+
+# Python / 临时文件
+__pycache__/
+*.pyc
+*.log
+Thumbs.db
+desktop.ini
+.DS_Store

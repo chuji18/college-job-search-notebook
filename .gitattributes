@@ -1,0 +1,11 @@
+# 让 Git 不要改动这些文件的换行 / 编码
+*.command text eol=lf
+*.sh text eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.vbs binary
+*.ico binary
+*.png binary
+*.exe binary
+*.py text eol=lf
+*.md text eol=lf
